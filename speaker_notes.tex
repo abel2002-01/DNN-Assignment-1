@@ -1,0 +1,313 @@
+% ============================================================
+%  SPEAKER NOTES — 1-hour presentation script
+%  Print this and keep it beside you during the presentation.
+%  Abel Adissu | GSR/7389/18
+% ============================================================
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{geometry}
+\geometry{margin=2cm}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+
+\definecolor{SlideBlue}{HTML}{2E86C1}
+\definecolor{TimeRed}{HTML}{C0392B}
+\definecolor{TipGreen}{HTML}{27AE60}
+
+\titleformat{\section}{\Large\bfseries\color{SlideBlue}}{Slide \thesection:}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{TimeRed}}{}{0em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}Speaker Notes --- DNN Assignment}
+\fancyhead[R]{\small\color{gray}Abel Adissu}
+\fancyfoot[C]{\thepage}
+
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{0em}
+
+\begin{document}
+
+{\LARGE\bfseries\color{SlideBlue} Speaker Notes --- Full 1-Hour Script}
+
+\medskip
+{\small Total slides: 19 \quad|\quad Target time: 55--60 minutes + Q\&A}
+
+\bigskip
+\hrule
+\bigskip
+
+% ============================================================
+\section{Title Slide}
+\subsection{Time: $\sim$1 minute}
+
+``Good morning/afternoon everyone. My name is Abel Adissu, ID GSR/7389/18. Today I will present my individual DNN assignment. The topic is about activation functions, ReLU variants, and the role of network depth in deep neural networks. I ran three experiments and I will walk you through each one with plots and results.''
+
+% ============================================================
+\section{Problem Statement}
+\subsection{Time: $\sim$4 minutes}
+
+\textbf{Start with the dataset (left side):}
+
+``I used the Fashion-MNIST dataset. It contains 28 by 28 pixel grayscale images of clothing items --- things like T-shirts, trousers, sneakers, bags, and so on. There are 10 categories in total. The dataset has 60,000 training images and 10,000 test images. This is a standard benchmark --- harder than regular MNIST digits, but still simple enough for a basic neural network.''
+
+\textbf{Point to the network diagram (right side):}
+
+``The model I used is a fully connected multi-layer perceptron, or MLP. Each 28x28 image is flattened into a vector of 784 numbers. These go into hidden layers of 128 neurons each, and the output layer has 10 neurons --- one for each clothing class.''
+
+\textbf{Explain the three experiments:}
+
+``I ran three experiments. First, I compared three activation functions --- sigmoid, tanh, and ReLU --- to show the vanishing gradient problem. Second, I compared three ReLU variants --- standard ReLU, Leaky ReLU, and Parametric ReLU. Third, I changed the depth of the network --- 2, 4, and 8 hidden layers --- to see how depth affects performance.''
+
+% ============================================================
+\section{Experimental Setup}
+\subsection{Time: $\sim$3 minutes}
+
+\textbf{Walk through the table row by row:}
+
+``Let me go through the setup. I used the Adam optimizer with a learning rate of 0.001 --- Adam is a good default optimizer that adapts the learning rate during training. The loss function is sparse categorical cross-entropy, which is standard for multi-class classification. The output layer uses softmax to convert raw scores into probabilities across 10 classes.''
+
+``Batch size is 128 --- meaning the model sees 128 images at a time before updating its weights. For validation, I took the first 10,000 images from the training set and used them to check how well the model generalizes during training. I fixed the random seed to 42 so the results are reproducible --- if you run my code, you should get the same numbers.''
+
+``For the activation experiments in Parts 1.1 and 1.2, I trained for 25 epochs. For the depth experiment in Part 2.1, I used 20 epochs. The whole thing is implemented using Keras 3 with PyTorch as the backend. All the code is in a single file called \texttt{dnn\_assignment.py}.''
+
+% ============================================================
+\section{Why Activations Matter}
+\subsection{Time: $\sim$5 minutes}
+
+\textbf{This is a key theory slide --- take your time here.}
+
+\textbf{Start with sigmoid (left column):}
+
+``Let me explain why the choice of activation function matters. Sigmoid takes any number and squashes it between 0 and 1. The formula is one over one plus e to the negative x. The problem is that its maximum derivative is only 0.25 --- meaning even in the best case, when you pass a gradient backward through one sigmoid layer, the gradient gets multiplied by at most 0.25. Now imagine you have 6 layers. The gradient gets multiplied by 0.25 six times. That is 0.25 to the power of 6, which is about 0.00024. The gradient almost disappears. This is the vanishing gradient problem.''
+
+\textbf{Move to tanh:}
+
+``Tanh is similar but outputs values between negative 1 and positive 1. Its derivative can be up to 1, which is better than sigmoid. But when the input is very large or very small --- which happens often in deep networks --- the derivative still shrinks toward zero. So tanh also suffers from vanishing gradients, just not as badly as sigmoid.''
+
+\textbf{Move to ReLU (right column):}
+
+``ReLU is much simpler: if the input is positive, the output is the input itself. If the input is negative, the output is zero. The derivative is either 0 or 1 --- there is no shrinkage. When a neuron is active, the gradient passes through perfectly at full strength. This is why ReLU fixes the vanishing gradient problem --- gradients do not shrink as they travel backward through the network.''
+
+``The one downside is that if a neuron's input is always negative, its gradient is always zero and it never learns. We call this a dead neuron. But in practice, ReLU works much better than sigmoid or tanh in deep networks.''
+
+% ============================================================
+\section{Architecture}
+\subsection{Time: $\sim$2 minutes}
+
+``Here is the architecture I used for Part 1.1. It is the same network for all three activation functions --- the only thing that changes is the activation.''
+
+``The input is 784 numbers --- the flattened 28x28 image. Then we have 6 hidden layers, each with 128 neurons. I chose 6 layers on purpose because it is deep enough for the vanishing gradient problem to show up with sigmoid and tanh. The output layer is softmax with 10 classes.''
+
+``So when I train this network with sigmoid activation, tanh activation, and ReLU activation, the only difference is what happens inside each hidden layer. Everything else --- the optimizer, learning rate, number of epochs, batch size --- is exactly the same. This makes it a fair comparison.''
+
+% ============================================================
+\section{1.1 Results --- Accuracy}
+\subsection{Time: $\sim$4 minutes}
+
+\textbf{Point to the left panel (validation accuracy):}
+
+``Now let us look at the results. On the left is the validation accuracy over the training epochs. The green line is ReLU, the orange line is tanh, and the blue line is sigmoid.''
+
+``Look at ReLU --- it starts at about 86\% accuracy from the very first epoch and stays high. It learns the patterns in the data almost immediately. Tanh starts at about 85\% and gradually improves, staying close to ReLU. But look at sigmoid --- it starts at only about 55\% and slowly, slowly climbs to around 78\% by the end. That is a big gap.''
+
+\textbf{Point to the right panel (training accuracy):}
+
+``The training accuracy tells a similar story. ReLU and tanh both reach above 85\% quickly. Sigmoid starts at around 35\% and takes a long time to climb. This tells us that sigmoid is not just struggling to generalize --- it is struggling to learn the training data itself. The gradients are so weak that the weights barely update.''
+
+``The key observation here: ReLU is clearly the best. Tanh is decent. Sigmoid is far behind.''
+
+% ============================================================
+\section{1.1 Results --- Loss}
+\subsection{Time: $\sim$4 minutes}
+
+\textbf{Point to the left panel (validation loss):}
+
+``Now let us look at the loss, which measures how wrong the model's predictions are --- lower is better. On the left, validation loss. ReLU starts at about 0.42 and drops to around 0.40 quickly. Tanh starts slightly higher at about 0.43 and comes down to about the same level as ReLU by the end. They are very close.''
+
+``But sigmoid --- look at it. It starts above 1.0 and only comes down to about 0.60. That is 50\% higher loss than ReLU and tanh. The sigmoid model is making much worse predictions.''
+
+\textbf{Point to the right panel (training loss):}
+
+``On the right, the training loss. Same story. ReLU and tanh drop to about 0.38. Sigmoid starts at 1.5 and only reaches 0.62. The gap is huge.''
+
+``One interesting thing to notice: tanh's final loss is very close to ReLU's, maybe even slightly lower. So tanh can eventually learn well --- it is just slower to get started. Sigmoid never catches up because the gradients are too weak in a 6-layer network.''
+
+% ============================================================
+\section{1.1 Results --- Gradient Norms per Layer}
+\subsection{Time: $\sim$5 minutes}
+
+\textbf{This is the most important slide for Part 1.1 --- this is the direct evidence.}
+
+``This is the key plot that shows the vanishing gradient problem directly. After training each model, I took one batch of 512 images and computed the gradient magnitude at each hidden layer. The x-axis shows the 6 hidden layers from left to right --- layer 0 is closest to the input, layer 5 is closest to the output.''
+
+\textbf{Point to the green bars (ReLU):}
+
+``This plot shows delta --- the gradient of the loss with respect to the pre-activation at each hidden layer. The x-axis goes from layer 0 near the input on the left, to layer 5 near the output on the right.''
+
+``The key thing to look at is: compare the three colors at the same layer index.''
+
+\textbf{Point to any layer, e.g.\ layer 2:}
+
+``At every single layer, the green bar --- ReLU --- is the tallest. The orange bar --- tanh --- is in the middle. And the blue bar --- sigmoid --- is the shortest. For example at layer 0, ReLU's delta is about 0.00016, tanh is about 0.00012, and sigmoid is only about 0.000047. That means sigmoid's error signal is 3 to 4 times weaker than ReLU's.''
+
+``What does this mean? When sigmoid's error signal is this weak, the weights in those layers barely get updated during each training step. The network is trying to learn, but the gradients are too small to make meaningful changes. That is the vanishing gradient problem.''
+
+``ReLU does not have this problem because its derivative is either 0 or 1. When a neuron is active, the gradient passes through at full strength. There is no squashing that makes the signal weaker. That is why ReLU's bars are so much taller and why the ReLU model reached 86\% accuracy while sigmoid only managed 78\%.''
+
+``If someone asks about why the bars change size from left to right within one color --- that depends on the specific weight values and the 784-dimensional input. The important comparison for vanishing gradients is between the three activations, not the left-to-right shape.''
+
+% ============================================================
+\section{1.1 Takeaway}
+\subsection{Time: $\sim$4 minutes}
+
+\textbf{Summarize the three observations:}
+
+``Let me summarize Part 1.1. We saw three things. First, sigmoid trains very slowly --- 78\% accuracy and 0.60 loss. The gradient plot shows sigmoid has the weakest gradients at every layer. Second, tanh does better --- it reaches similar accuracy and loss to ReLU eventually, but it starts slower. Third, ReLU is the clear winner --- it learns the fastest and maintains the strongest gradients.''
+
+\textbf{Explain the theory:}
+
+``The reason is simple. Sigmoid and tanh are saturating functions --- their derivatives become very small when the input is large. In a deep network with 6 layers, these small derivatives get multiplied together during backpropagation, and the gradient shrinks more and more as it travels backward. By the time it reaches the first layer, it is almost zero. This is the vanishing gradient problem.''
+
+``ReLU avoids this because its derivative is either 0 or 1. When a neuron is active, the gradient passes through unchanged. There is no multiplicative shrinkage. This is why ReLU has been the default activation function in deep learning since about 2012.''
+
+% ============================================================
+\section{ReLU vs.\ Leaky ReLU vs.\ PReLU}
+\subsection{Time: $\sim$4 minutes}
+
+\textbf{Explain each variant:}
+
+``Now let us move to Part 1.2, where we compare three ReLU variants. Standard ReLU is what we just saw --- output is zero for negative inputs, and the input itself for positive inputs. The problem is that if a neuron gets stuck in the negative region, its gradient is always zero and it never recovers. We call this a dead neuron.''
+
+``Leaky ReLU tries to fix this. Instead of outputting zero for negative inputs, it outputs 0.01 times the input. So there is always a small gradient, even when the input is negative. The neuron can still learn and recover.''
+
+``PReLU, or Parametric ReLU, goes one step further. Instead of fixing the negative slope at 0.01, it makes the slope a learnable parameter called alpha. The network itself decides what the best negative slope should be during training. This gives the model more flexibility.''
+
+``I used the same 6 by 128 architecture as Part 1.1. The only difference is which activation function goes in the hidden layers.''
+
+% ============================================================
+\section{1.2 Results --- Accuracy}
+\subsection{Time: $\sim$3 minutes}
+
+``Here are the accuracy results for the three ReLU variants. On the left, validation accuracy. All three lines are very close together --- they all end up around 86 to 87\%.''
+
+``If you look carefully, Leaky ReLU starts slightly higher in the early epochs, but by the end they all converge to roughly the same accuracy. On the right, training accuracy shows the same thing --- all three are nearly identical.''
+
+``The key observation is that for this particular dataset and architecture, the choice between ReLU, Leaky ReLU, and PReLU does not make a meaningful difference in accuracy.''
+
+% ============================================================
+\section{1.2 Results --- Loss}
+\subsection{Time: $\sim$3 minutes}
+
+``The loss plot tells the same story. On the left, validation loss for all three variants starts around 0.41 to 0.43 and drops to about 0.35 to 0.36. PReLU has a slightly lower final loss, but the difference is so small that it could just be random variation.''
+
+``On the right, training loss is also nearly identical for all three. They all converge to about the same value.''
+
+``So in terms of both accuracy and loss, the three ReLU variants are essentially interchangeable on Fashion-MNIST.''
+
+% ============================================================
+\section{1.2 Takeaway}
+\subsection{Time: $\sim$3 minutes}
+
+``The takeaway from Part 1.2 is that all three variants --- ReLU, Leaky ReLU, and PReLU --- perform almost the same on this task.''
+
+``In theory, Leaky ReLU and PReLU should help because they prevent dead neurons by allowing a small gradient for negative inputs. But in practice, on a moderately simple dataset like Fashion-MNIST with a 6-layer network, dead neurons are not a big enough problem to cause a noticeable difference.''
+
+``PReLU has one advantage: it learns its own negative slope during training, so it can adapt. This adds a tiny number of extra parameters --- one per neuron --- which is negligible. In harder problems with deeper networks, PReLU and Leaky ReLU might show a bigger advantage over standard ReLU.''
+
+``If you are unsure which to use, ReLU is a safe default. If you are worried about dead neurons in a very deep network, Leaky ReLU is a simple fix.''
+
+% ============================================================
+\section{Depth Experiment Design}
+\subsection{Time: $\sim$3 minutes}
+
+``Now we move to Part 2.1, which looks at how the depth of the network affects performance. I fixed the activation to ReLU, since we just showed it works best. I also fixed the width at 128 units per hidden layer. The only thing that changes is the number of hidden layers: 2, 4, or 8.''
+
+``You can see the three architectures in the diagram. Depth 2 has just two hidden layers between input and output --- a relatively shallow network. Depth 4 has four hidden layers. Depth 8 has eight hidden layers --- that is a deep network for a simple MLP without any special techniques like batch normalization or skip connections.''
+
+``I trained each network for 20 epochs with the same Adam optimizer and the same random seed, so the comparison is fair.''
+
+``The question we are trying to answer is: does adding more layers always help? Or is there a point where going deeper starts to hurt?''
+
+% ============================================================
+\section{2.1 Results --- Best Accuracy \& Loss vs.\ Depth}
+\subsection{Time: $\sim$4 minutes}
+
+\textbf{Point to the left panel (accuracy vs.\ depth):}
+
+``This plot shows the best validation accuracy achieved by each depth. On the x-axis we have the number of hidden layers. Look at the trend: depth 2 reaches about 86.6\%. Depth 4 does slightly better at about 86.9\%. But then depth 8 drops down to about 86.2\%.''
+
+``So the relationship is not linear --- more layers do not always mean better accuracy. There is a sweet spot, and in our case it is at 4 hidden layers.''
+
+\textbf{Point to the right panel (loss vs.\ depth):}
+
+``On the right, we see the minimum validation loss. Depth 4 has the lowest loss at about 0.364. Depth 2 is at 0.376. But depth 8 jumps up to 0.385 --- the worst of the three. So depth 8 has both the lowest accuracy and the highest loss.''
+
+``This confirms that 4 layers is the optimal depth for this task. Going to 8 layers actually made things worse.''
+
+% ============================================================
+\section{2.1 Results --- Learning Curves by Depth}
+\subsection{Time: $\sim$3 minutes}
+
+``This plot shows how the validation accuracy changes over the training epochs for each depth. The orange line is 4 hidden layers --- it starts the highest and stays the highest throughout training. The blue line is 2 hidden layers --- close behind. The green line is 8 hidden layers --- it starts the lowest and stays the lowest.''
+
+``Notice that 8 layers starts at about 82.5\% accuracy, while 4 layers starts at about 84.4\%. That gap of almost 2\% at the very first epoch means the deeper network is having a harder time learning from the very beginning. By the end of training, the gap narrows but 8 layers never catches up.''
+
+``This is a clear demonstration that depth is a double-edged sword. Adding layers gives the network more capacity to learn complex patterns, but it also makes the optimization harder. Without techniques like batch normalization, residual connections, or dropout, a very deep plain MLP can actually perform worse than a shallower one.''
+
+% ============================================================
+\section{2.1 Takeaway}
+\subsection{Time: $\sim$3 minutes}
+
+``The key takeaway from Part 2.1 is that depth involves a trade-off.''
+
+``On the one hand, deeper networks have more parameters and more layers of abstraction, which in theory lets them learn more complex patterns. On the other hand, they are harder to train --- the optimization landscape becomes more complex, and without special techniques, the gradients can become unstable.''
+
+``In our experiment, 4 hidden layers was the best choice. It had enough capacity to learn the patterns in Fashion-MNIST, but was not so deep that training became difficult. The 8-layer network had more capacity but could not make use of it --- it actually performed the worst.''
+
+``In real-world deep learning, people use techniques like batch normalization, skip connections as in ResNets, and dropout to make very deep networks trainable. But for a plain MLP like ours, there is a clear limit to how deep you can go before it hurts.''
+
+% ============================================================
+\section{Summary}
+\subsection{Time: $\sim$3 minutes}
+
+``Let me wrap everything up with a summary table.''
+
+\textbf{Point to each row:}
+
+``Part 1.1, activation functions: ReLU and tanh both reach about 86\% accuracy and 0.40 loss. Sigmoid is far behind at 78\% accuracy and 0.60 loss. The gradient plot shows that sigmoid has the weakest gradients at every layer --- direct evidence of the vanishing gradient problem. ReLU fixes this by keeping gradients strong.''
+
+``Part 1.2, ReLU variants: all three --- ReLU, Leaky ReLU, and PReLU --- perform almost identically on this task. About 86 to 87\% accuracy and 0.35 loss. The differences are too small to matter here, though Leaky ReLU and PReLU may help more on harder problems.''
+
+``Part 2.1, depth: 4 hidden layers is the sweet spot at 86.9\% accuracy. Going deeper to 8 layers actually hurts performance because the plain MLP becomes harder to train without extra techniques like batch normalization or residual connections.''
+
+% ============================================================
+\section{Thank You}
+\subsection{Time: $\sim$1 minute + Q\&A}
+
+``That concludes my presentation. To summarize in one sentence: ReLU solves the vanishing gradient problem, the three ReLU variants behave similarly on simple tasks, and there is an optimal depth beyond which going deeper hurts.''
+
+``All the code is in \texttt{dnn\_assignment.py} and you can reproduce everything by running it with a fixed seed of 42. Thank you for your attention. I am happy to take any questions.''
+
+\bigskip
+\hrule
+\bigskip
+
+{\Large\bfseries\color{TipGreen} Tips for Q\&A}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{``Why not use CNN?''} --- The assignment asks for a simple DNN (MLP). CNNs would do better on images but that is a different architecture.
+  \item \textbf{``Why 6 layers for Part 1.1?''} --- Deep enough for vanishing gradients to show up clearly. With only 2 layers, sigmoid would still work okay.
+  \item \textbf{``Why not use batch normalization?''} --- The point of Part 2.1 is to show the raw effect of depth. Adding BatchNorm would mask the depth problem.
+  \item \textbf{``Could you try deeper (16, 32 layers)?''} --- Yes, and performance would likely get even worse without residual connections. ResNets were invented to solve exactly this problem.
+  \item \textbf{``Why is PReLU not clearly better?''} --- Fashion-MNIST is simple enough that dead neurons are not a big problem. On harder tasks like CIFAR-100, the advantage would be larger.
+  \item \textbf{``What seed did you use?''} --- 42. Results are fully reproducible.
+  \item \textbf{``Why Adam and not SGD?''} --- Adam adapts the learning rate per parameter, converges faster, and is a common default. SGD would also work but might need more tuning.
+\end{itemize}
+
+\end{document}

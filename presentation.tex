@@ -1,0 +1,410 @@
+% ============================================================
+%  DNN Assignment — Beamer Presentation
+%  Abel Adissu  |  GSR/7389/18
+% ============================================================
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usetheme[progressbar=frametitle, numbering=fraction, sectionpage=none]{metropolis}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{array}
+
+\definecolor{AccentBlue}{HTML}{2E86C1}
+\definecolor{DarkSlate}{HTML}{2C3E50}
+\definecolor{SoftGreen}{HTML}{27AE60}
+\definecolor{WarmOrange}{HTML}{E67E22}
+\definecolor{SoftRed}{HTML}{E74C3C}
+
+\setbeamercolor{palette primary}{bg=DarkSlate, fg=white}
+\setbeamercolor{frametitle}{bg=DarkSlate, fg=white}
+\setbeamercolor{progress bar}{fg=AccentBlue}
+\setbeamercolor{alerted text}{fg=WarmOrange}
+\setbeamercolor{example text}{fg=SoftGreen}
+
+\title{Deep Neural Networks}
+\subtitle{Activation Functions, ReLU Variants \& Network Depth}
+\author{Abel Adissu \quad \textbar \quad GSR/7389/18}
+\institute{DNN Individual Assignment}
+\date{\today}
+
+% ============================================================
+\begin{document}
+
+% ---- Title ----
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering]
+  \titlepage
+\end{frame}
+}
+
+% ============================================================
+%  INTRODUCTION & SETUP
+% ============================================================
+
+\begin{frame}[t]{Problem Statement}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}
+        \item \textbf{Dataset:} Fashion-MNIST
+        \begin{itemize}
+          \item $28\!\times\!28$ grayscale images, 10 classes
+          \item 60\,000 train / 10\,000 test
+        \end{itemize}
+        \vspace{0.4em}
+        \item \textbf{Model:} fully connected MLP
+        \vspace{0.4em}
+        \item \textbf{Three experiments:}
+        \begin{enumerate}
+          \item Sigmoid vs.\ tanh vs.\ \alert{ReLU}
+          \item ReLU vs.\ Leaky ReLU vs.\ PReLU
+          \item Effect of \alert{network depth}
+        \end{enumerate}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.55, every node/.style={font=\footnotesize}]
+        \foreach \y in {1,...,5}
+          \node[draw, circle, fill=AccentBlue!20, minimum size=5.5mm] (i\y) at (0, -\y) {};
+        \node at (0, -6) {$\vdots$};
+        \node[below, font=\scriptsize] at (0, -6.3) {784 inputs};
+        \foreach \y in {1,...,4}
+          \node[draw, circle, fill=SoftGreen!30, minimum size=5.5mm] (h\y) at (3, -\y-0.5) {};
+        \node at (3, -5.5) {$\vdots$};
+        \node[below, font=\scriptsize] at (3, -6.3) {128 units};
+        \foreach \y in {1,...,3}
+          \node[draw, circle, fill=WarmOrange!30, minimum size=5.5mm] (o\y) at (6, -\y-1) {};
+        \node at (6, -5) {$\vdots$};
+        \node[below, font=\scriptsize] at (6, -6.3) {10 classes};
+        \foreach \i in {1,...,5} \foreach \j in {1,...,4} \draw[gray!40] (i\i) -- (h\j);
+        \foreach \i in {1,...,4} \foreach \j in {1,...,3} \draw[gray!40] (h\i) -- (o\j);
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Experimental Setup}
+  \begin{center}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{} l l @{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Value} \\
+    \midrule
+    Optimizer          & Adam ($\mathrm{lr}=10^{-3}$) \\
+    Loss               & Sparse categorical cross-entropy \\
+    Output layer       & Softmax (10 classes) \\
+    Batch size         & 128 \\
+    Validation         & First 10\,000 of training set \\
+    Random seed        & 42 \\
+    Epochs (Parts 1.1, 1.2) & 25 \\
+    Epochs (Part 2.1)  & 20 \\
+    Framework          & Keras 3 + PyTorch backend \\
+    Total training time & ${\sim}75$ min (i3-1215U, CPU only) \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+% ============================================================
+%  PART 1.1 — ACTIVATION FUNCTIONS
+% ============================================================
+\section{Part 1.1 — Activation Functions}
+
+\begin{frame}[t]{Why Activations Matter}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Sigmoid} \quad $\sigma(x)=\frac{1}{1+e^{-x}}$\\[0.3em]
+      Max derivative is only $0.25$.\\[0.6em]
+      \textbf{Tanh} \quad $\tanh'(x)\le 1$\\[0.3em]
+      Derivative shrinks when $|x|$ is large.\\[0.6em]
+      Both \alert{saturate}: in deep networks the gradients
+      get multiplied many times and can become very small.
+      This is the \textbf{vanishing gradient problem}.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{ReLU} \quad $f(x)=\max(0,x)$\\[0.3em]
+      Derivative is $0$ or $1$ --- no shrinkage.\\[0.6em]
+      \begin{itemize}
+        \item Gradients flow freely through active neurons.
+        \item Fixes the vanishing gradient problem.
+        \item Downside: ``dead'' neurons when $x<0$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[t]{Architecture (same for all three activations)}
+  \vspace{0.5em}
+  \begin{center}
+    \resizebox{0.92\linewidth}{!}{%
+    \begin{tikzpicture}[
+      box/.style={draw, rounded corners, minimum width=2cm, minimum height=0.65cm,
+                  fill=AccentBlue!15, font=\small},
+      arr/.style={->, thick, DarkSlate}
+    ]
+      \node[box] (in) at (0,0) {Input (784)};
+      \node[box, fill=SoftGreen!20] (h1) at (3,0) {Dense 128};
+      \node[box, fill=SoftGreen!20] (h2) at (6,0) {Dense 128};
+      \node (dots) at (8.5,0) {\large $\cdots$};
+      \node[box, fill=SoftGreen!20] (h6) at (11,0) {Dense 128};
+      \node[box, fill=WarmOrange!20] (out) at (14,0) {Softmax (10)};
+      \draw[arr] (in)--(h1); \draw[arr] (h1)--(h2);
+      \draw[arr] (h2)--(dots); \draw[arr] (dots)--(h6); \draw[arr] (h6)--(out);
+    \end{tikzpicture}%
+    }
+  \end{center}
+  \vspace{0.4em}
+  \centering
+  {\footnotesize\itshape\color{DarkSlate}%
+    6 hidden layers $\times$ 128 units each --- only the activation function changes}
+\end{frame}
+
+\begin{frame}[t]{1.1 Results --- Accuracy}
+  \begin{center}
+    \includegraphics[width=0.75\linewidth]{figures/1_1_val_train_curves.png}
+  \end{center}
+  \vspace{-0.3em}
+  \small
+  ReLU reaches ${\sim}86\%$ validation accuracy right away.
+  Tanh is close behind at ${\sim}85\%$.
+  Sigmoid is far behind, climbing slowly to ${\sim}78\%$.
+  {\footnotesize(Training: ReLU ${\sim}8$ min, sigmoid ${\sim}10$ min, tanh ${\sim}11$ min --- \texttt{exp()} is costly on CPU)}
+\end{frame}
+
+\begin{frame}[t]{1.1 Results --- Loss}
+  \begin{center}
+    \includegraphics[width=0.75\linewidth]{figures/1_1_val_train_loss.png}
+  \end{center}
+  \vspace{-0.3em}
+  \small
+  ReLU's loss drops quickly and settles around $0.40$.
+  Tanh reaches a similar low loss by the end.
+  Sigmoid's loss starts above $1.0$ and only comes down to ${\sim}0.60$ --- much worse.
+\end{frame}
+
+\begin{frame}[t]{1.1 Results --- Pre-activation Gradients ($\delta$) per Layer}
+  \begin{center}
+    \includegraphics[width=0.65\linewidth]{figures/1_1_gradient_norms_by_layer.png}
+  \end{center}
+  \vspace{-0.2em}
+  \small
+  At \textbf{every layer}: ReLU (green) $\gg$ tanh (orange) $>$ sigmoid (blue).
+  Sigmoid's error signal is $3$--$4\times$ weaker than ReLU's.
+  With such weak gradients, sigmoid's weights barely update
+  --- this is the \textbf{vanishing gradient problem} in action.
+\end{frame}
+
+\begin{frame}[t]{1.1 Takeaway --- ReLU Fixes Vanishing Gradients}
+  \begin{alertblock}{What we observed}
+    \begin{itemize}
+      \item Sigmoid trains very slowly: low accuracy (${\sim}78\%$), high loss (${\sim}0.60$), tiny gradients.
+      \item Tanh does better but still starts slower than ReLU.
+      \item \textbf{ReLU learns the fastest} and keeps strong gradients across all layers.
+    \end{itemize}
+  \end{alertblock}
+  \vspace{0.4em}
+  \begin{exampleblock}{Why}
+    Sigmoid and tanh saturate, so their derivatives shrink when multiplied across
+    many layers (vanishing gradients). ReLU's derivative is $0$ or $1$, so
+    gradients pass through without shrinking.
+  \end{exampleblock}
+\end{frame}
+
+% ============================================================
+%  PART 1.2 — ReLU VARIANTS
+% ============================================================
+\section{Part 1.2 — ReLU Variants}
+
+\begin{frame}[t]{ReLU vs.\ Leaky ReLU vs.\ PReLU}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \centering
+      \textbf{ReLU}\\[0.3em]
+      $f(x)=\max(0,x)$\\[0.5em]
+      \small Gradient is 0 for $x<0$\\
+      $\Rightarrow$ ``dead'' neurons
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \centering
+      \textbf{Leaky ReLU}\\[0.3em]
+      $f(x)=\begin{cases} x & x\!\ge\!0 \\ 0.01x & x\!<\!0 \end{cases}$\\[0.5em]
+      \small Small slope for $x<0$\\
+      keeps neurons alive
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \centering
+      \textbf{PReLU}\\[0.3em]
+      $f(x)=\begin{cases} x & x\!\ge\!0 \\ \alpha x & x\!<\!0 \end{cases}$\\[0.5em]
+      \small $\alpha$ is \alert{learned}\\
+      during training
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+  \centering
+  \small Same $6\!\times\!128$ architecture as Part 1.1.
+\end{frame}
+
+\begin{frame}[t]{1.2 Results --- Accuracy}
+  \begin{center}
+    \includegraphics[width=0.75\linewidth]{figures/1_2_relu_variants_accuracy.png}
+  \end{center}
+  \vspace{-0.3em}
+  \small
+  All three variants reach about $86$--$87\%$ validation accuracy.
+  The curves nearly overlap --- the differences are very small.
+  {\footnotesize(Training: ReLU ${\sim}8$ min, Leaky ReLU ${\sim}8$ min, PReLU ${\sim}9$ min)}
+\end{frame}
+
+\begin{frame}[t]{1.2 Results --- Loss}
+  \begin{center}
+    \includegraphics[width=0.75\linewidth]{figures/1_2_relu_variants_loss.png}
+  \end{center}
+  \vspace{-0.3em}
+  \small
+  All three end around $0.35$--$0.36$ validation loss.
+  PReLU has a slightly lower final loss, but the gap is tiny.
+\end{frame}
+
+\begin{frame}[t]{1.2 Takeaway}
+  \begin{itemize}\setlength\itemsep{0.6em}
+    \item All three ReLU variants perform \textbf{almost identically} on this task.
+    \item Leaky ReLU and PReLU allow a small gradient for $x<0$, which
+          can help prevent dead neurons --- but on Fashion-MNIST this
+          advantage does not show a clear difference.
+    \item PReLU learns its negative slope, giving it extra flexibility
+          at a negligible cost.
+  \end{itemize}
+\end{frame}
+
+% ============================================================
+%  PART 2.1 — DEPTH
+% ============================================================
+\section{Part 2.1 — Role of Depth}
+
+\begin{frame}[t]{Depth Experiment Design}
+  \begin{itemize}
+    \item \textbf{Activation:} ReLU (fixed).
+    \item \textbf{Width:} 128 units per hidden layer (fixed).
+    \item \textbf{Depth:} 2, 4, and 8 hidden layers.
+    \item 20 epochs, Adam, same seed.
+  \end{itemize}
+  \vspace{0.6em}
+  \centering
+  \resizebox{0.75\linewidth}{!}{%
+  \begin{tikzpicture}[
+    box/.style={draw, rounded corners, minimum width=1.3cm, minimum height=0.5cm,
+                fill=SoftGreen!20, font=\scriptsize},
+    arr/.style={->, thick, DarkSlate}
+  ]
+    \node[font=\footnotesize\bfseries] at (-1.7,0.8) {Depth 2};
+    \node[box, fill=AccentBlue!15] (a0) at (0,0.8) {Input};
+    \node[box] (a1) at (1.8,0.8) {128};
+    \node[box] (a2) at (3.6,0.8) {128};
+    \node[box, fill=WarmOrange!15] (a3) at (5.4,0.8) {Out};
+    \draw[arr] (a0)--(a1); \draw[arr] (a1)--(a2); \draw[arr] (a2)--(a3);
+
+    \node[font=\footnotesize\bfseries] at (-1.7,0) {Depth 4};
+    \node[box, fill=AccentBlue!15] (b0) at (0,0) {Input};
+    \foreach \i/\x in {1/1.5,2/3.0,3/4.5,4/6.0}
+      \node[box] (b\i) at (\x,0) {128};
+    \node[box, fill=WarmOrange!15] (b5) at (7.5,0) {Out};
+    \draw[arr] (b0)--(b1); \draw[arr] (b1)--(b2); \draw[arr] (b2)--(b3);
+    \draw[arr] (b3)--(b4); \draw[arr] (b4)--(b5);
+
+    \node[font=\footnotesize\bfseries] at (-1.7,-0.8) {Depth 8};
+    \node[box, fill=AccentBlue!15] (c0) at (0,-0.8) {Input};
+    \foreach \i/\x in {1/1.2,2/2.4,3/3.6,4/4.8,5/6.0}
+      \node[box] (c\i) at (\x,-0.8) {128};
+    \node[font=\scriptsize] at (7.2,-0.8) {$\cdots$};
+    \node[box, fill=WarmOrange!15] (c9) at (8.4,-0.8) {Out};
+    \draw[arr] (c0)--(c1); \draw[arr] (c1)--(c2); \draw[arr] (c2)--(c3);
+    \draw[arr] (c3)--(c4); \draw[arr] (c4)--(c5);
+    \draw[arr] (c5)--(7,-0.8); \draw[arr] (7.4,-0.8)--(c9);
+  \end{tikzpicture}%
+  }
+\end{frame}
+
+\begin{frame}[t]{2.1 Results --- Best Accuracy \& Loss vs.\ Depth}
+  \begin{center}
+    \includegraphics[width=0.75\linewidth]{figures/2_1_depth_vs_performance.png}
+  \end{center}
+  \vspace{-0.3em}
+  \small
+  \textbf{Depth 4 wins on both metrics}: highest validation accuracy (${\sim}86.9\%$)
+  and lowest validation loss (${\sim}0.364$).
+  Depth 8 is the worst --- accuracy drops and loss goes up.
+  {\footnotesize(Training: depth\,2 ${\sim}4$ min, depth\,4 ${\sim}6$ min, depth\,8 ${\sim}11$ min)}
+\end{frame}
+
+\begin{frame}[t]{2.1 Results --- Learning Curves by Depth}
+  \begin{center}
+    \includegraphics[width=0.75\linewidth]{figures/2_1_val_acc_curves_by_depth.png}
+  \end{center}
+  \vspace{-0.3em}
+  \small
+  4 hidden layers (orange) leads throughout every epoch.
+  2 layers (blue) is close behind.
+  8 layers (green) starts lowest and stays lowest --- too deep for this simple task.
+\end{frame}
+
+\begin{frame}[t]{2.1 Takeaway}
+  \begin{alertblock}{Depth is a trade-off}
+    \begin{itemize}
+      \item More layers give the network more power to learn complex patterns.
+      \item But going \textbf{too deep} (8 layers here) actually hurts performance
+            --- the network becomes harder to train.
+    \end{itemize}
+  \end{alertblock}
+  \vspace{0.4em}
+  \begin{exampleblock}{Our result}
+    For Fashion-MNIST with plain ReLU MLPs, \textbf{4 hidden layers}
+    gave the best accuracy and lowest loss.
+  \end{exampleblock}
+\end{frame}
+
+% ============================================================
+%  CONCLUSION
+% ============================================================
+\section{Conclusion}
+
+\begin{frame}[t]{Summary}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{center}
+  \begin{tabular}{@{} >{\bfseries}l p{9.5cm} @{}}
+    \toprule
+    Experiment & Finding \\
+    \midrule
+    1.1 Activations &
+      ReLU and tanh both reach ${\sim}86\%$ accuracy and ${\sim}0.40$ loss.
+      Sigmoid is far behind (${\sim}78\%$, loss ${\sim}0.60$).
+      Gradient plot confirms sigmoid has the weakest gradients at every layer
+      --- evidence of vanishing gradients. \\[0.3em]
+    1.2 ReLU variants &
+      ReLU, Leaky ReLU, and PReLU perform almost identically
+      ($86$--$87\%$ accuracy, ${\sim}0.35$ loss). \\[0.3em]
+    2.1 Depth &
+      4 hidden layers is the sweet spot ($86.9\%$ accuracy).
+      8 layers hurts performance --- too deep without extra techniques. \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+% ---- Thank you ----
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[noframenumbering, standout]
+  \Huge Thank You \\[0.8em]
+  \large Questions? \\[1.2em]
+  \normalsize Abel Adissu \enspace \textbar \enspace GSR/7389/18
+\end{frame}
+}
+
+\end{document}

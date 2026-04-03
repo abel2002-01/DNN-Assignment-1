@@ -1,0 +1,6 @@
+# Keras 3 + PyTorch (works on Python 3.13+)
+keras>=3.0.0
+torch
+matplotlib>=3.7.0
+numpy>=1.24.0
+tensorboard>=2.14.0

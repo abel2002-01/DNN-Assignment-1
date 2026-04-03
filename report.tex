@@ -1,0 +1,109 @@
+% Compile with pdfLaTeX on Overleaf (Menu -> Compiler -> pdfLaTeX)
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+\title{DNN Assignment --- Fashion-MNIST (Keras)}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{What We Implemented (Overview)}
+
+We train \textbf{fully connected (dense) neural networks} on \textbf{Fashion-MNIST}: $28\times 28$ grayscale images flattened to $784$ inputs, $10$ clothing classes. Pixels are scaled to $[0,1]$. The split is: $10{,}000$ validation images (from the official training set), the rest for training, and the official $10{,}000$ test images for a final score.
+
+\textbf{Goal:} compare \textbf{activation functions} (and variants), illustrate \textbf{gradients} in a deep network, compare \textbf{ReLU variants}, and study \textbf{depth} versus validation performance, with plots saved under \texttt{figures/}.
+
+\section{Training Setup}
+
+\begin{itemize}
+  \item \textbf{Optimizer:} Adam, learning rate $10^{-3}$.
+  \item \textbf{Loss:} sparse categorical cross-entropy (softmax output).
+  \item \textbf{Batch size:} $128$.
+  \item \textbf{Seed:} $42$ (for reproducibility).
+  \item \textbf{Epochs (defaults in code):} $25$ for Sections~1.1--1.2; $20$ for Section~2.1. Use \texttt{--quick} only for short debug runs.
+\end{itemize}
+
+\section{Section 1.1: Sigmoid, Tanh, and ReLU}
+
+\subsection{Procedure}
+Same architecture three times; only the \textbf{hidden activation} changes: sigmoid, tanh, relu. Architecture: \textbf{six} hidden layers of \textbf{128} units, then softmax ($10$ classes). Depth is chosen so vanishing gradients are easier to see for sigmoid/tanh than for ReLU.
+
+\subsection{Metrics and plots}
+\begin{enumerate}
+  \item Training/validation \textbf{accuracy} and \textbf{loss} vs.\ epoch.
+  \item After training, one batch ($512$ samples): gradient magnitude per hidden layer (kernel + bias), plotted as a bar chart.
+\end{enumerate}
+
+\subsection{Output files}
+\texttt{1\_1\_val\_train\_curves.png}, \texttt{1\_1\_val\_train\_loss.png}, \texttt{1\_1\_gradient\_norms\_by\_layer.png}. The script also prints best validation and \textbf{test} accuracy per activation.
+
+\subsection{Interpretation (short)}
+Sigmoid and tanh are saturating; their derivatives are often small, so in deep nets gradients to early layers can shrink (\textbf{vanishing gradients}). ReLU avoids the same multiplicative shrinkage pattern (derivative $0$ or $1$ on each layer for active units). Expect ReLU to learn faster and/or reach higher accuracy; the gradient plot should show larger norms for ReLU, especially toward earlier layers, than for sigmoid/tanh.
+
+\section{Section 1.2: ReLU Variants}
+
+\subsection{Procedure}
+Same $6\times 128$ stack with: \textbf{ReLU}, \textbf{Leaky ReLU} (negative slope $0.01$), \textbf{PReLU}.
+
+\subsection{Output files}
+\texttt{1\_2\_relu\_variants\_accuracy.png}, \texttt{1\_2\_relu\_variants\_loss.png}, plus printed validation and test scores.
+
+\subsection{Interpretation}
+Differences may be small on Fashion-MNIST. Leaky ReLU and PReLU can reduce ``dead'' ReLU units; your curves show whether that helped in your run.
+
+\section{Section 2.1: Depth}
+
+\subsection{Procedure}
+ReLU networks, $128$ units per hidden layer, depths $\{2,4,8\}$ hidden layers.
+
+\subsection{Output files}
+\texttt{2\_1\_depth\_vs\_performance.png} (best val.\ accuracy and min val.\ loss vs.\ depth), \texttt{2\_1\_val\_acc\_curves\_by\_depth.png} (validation accuracy vs.\ epoch per depth).
+
+\subsection{Interpretation}
+Deeper models can fit more complex patterns but may be harder to train or overfit. Your plots show the empirical trade-off on this dataset.
+
+\section{Figure Checklist}
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{File} & \textbf{Content} \\
+\midrule
+\texttt{1\_1\_val\_train\_curves.png} & Activations: accuracy \\
+\texttt{1\_1\_val\_train\_loss.png} & Activations: loss \\
+\texttt{1\_1\_gradient\_norms\_by\_layer.png} & Gradient norms per layer \\
+\texttt{1\_2\_relu\_variants\_accuracy.png} & ReLU variants: accuracy \\
+\texttt{1\_2\_relu\_variants\_loss.png} & ReLU variants: loss \\
+\texttt{2\_1\_depth\_vs\_performance.png} & Accuracy/loss vs.\ depth \\
+\texttt{2\_1\_val\_acc\_curves\_by\_depth.png} & Val.\ accuracy vs.\ epoch by depth \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Including Your Own Plots in \LaTeX}
+
+Upload \texttt{figures/*.png} to Overleaf, then use (adjust path):
+
+\begin{verbatim}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/1_1_val_train_curves.png}
+  \caption{Validation and training accuracy: sigmoid vs.\ tanh vs.\ ReLU.}
+\end{figure}
+\end{verbatim}
+
+\section{Backend Note}
+The Python script uses TensorFlow/Keras if TensorFlow is installed; otherwise Keras~3 with PyTorch. Training logic is the same; only internal gradient code for the optional gradient figure differs.
+
+\end{document}
